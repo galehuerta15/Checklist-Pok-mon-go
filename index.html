@@ -88,6 +88,12 @@ summary{cursor:pointer;font-weight:600;padding:10px 0}
 <label class="f">Pegar lista de nombres o números<textarea id="paste" rows="3" placeholder="Uno por línea o separados por comas"></textarea></label>
 <div><button type="button" id="pastebtn">Seleccionar lista</button></div>
 </div>
+<div class="panel" style="margin-top:12px">
+<strong>Cuentas (opcional)</strong>
+<div class="bgrow"><input type="text" id="newacc" placeholder="Nombre de la cuenta, por ejemplo Cuenta 1" maxlength="30" style="flex:1;min-width:170px"><button type="button" id="addacc">Agregar</button></div>
+<div class="chips" id="accs"></div>
+<p class="legend" style="margin:0">Si agregas cuentas, el PDF repite la misma lista completa por cada una, con el nombre de la cuenta en cada hoja.</p>
+</div>
 <details id="pv" style="margin-top:8px"><summary>Vista previa de la hoja</summary><div class="pg"><img id="pbg" alt="" hidden><div id="pc"></div></div><p class="legend" id="pcap"></p></details>
 <div class="bar">
 <input type="search" id="q" placeholder="Buscar por nombre o número" autocomplete="off" aria-label="Buscar Pokémon">
@@ -142,7 +148,7 @@ const W=215.9,H=279.4,M=9;
 const BASE=[["c100","100%","100%"],["shiny","Variocolor","Vario\ncolor"],["lucky","Suerte","Suerte"],["dark","Oscuro","Oscuro"],["pur","Purificado","Purifi-\ncado"],["cost","Disfraz","Disfraz"],["c100f","100 y fondo","100 y\nfondo"],["shundo","Shundo","Shundo"],["shundof","Shundo y fondo","Shundo\ny fondo"],["fondo","Fondo","Fondo"]];
 const LEAG=[["ls","Liga Super","Liga\nSuper"],["lu","Liga Ultra","Liga\nUltra"],["lm","Liga Master","Liga\nMaster"],["llc","Liga LC","Liga\nLC"]];
 const NOTE=["notes","Notas","Notas"];
-const on=new Set(["c100","shiny","lucky","dark","pur","cost","ls","lu","lm"]);let custom=[];
+const on=new Set(["c100","shiny","lucky","dark","pur","cost","ls","lu","lm"]);let custom=[],accs=[];
 const PRE={"Día de la Comunidad":["c100","shiny","lucky","shundo"],"Solo ligas":["ls","lu","lm","llc"],"Las 9 originales":["c100","shiny","lucky","dark","pur","cost","ls","lu","lm"],"Todas":[...BASE,...LEAG].map(c=>c[0])};
 const m=c=>({id:c[0],name:c[1],head:c[2]});
 function cols(){return [...BASE.filter(c=>on.has(c[0])).map(m),...custom.filter(c=>on.has(c.id)).map(c=>({id:c.id,name:c.name,head:c.name})),...(on.has("notes")?[{...m(NOTE),note:1}]:[]),...LEAG.filter(c=>on.has(c[0])).map(m)]}
@@ -170,8 +176,8 @@ function drawPrev(){const L=layout(),q=v=>(v*.4632).toFixed(2)+"cqw",it=D.filter
 const gt=[q(L.wNum),L.wImg?q(L.wImg):"",q(L.wName),...L.cs.map(c=>q(c.note?2*L.uw:L.uw))].filter(Boolean).join(" "),bs=Math.max(4,Math.min(8,L.uw*.55));
 const head=`<div class="pr ph" style="grid-template-columns:${gt};height:${q(L.headH)};font-size:${q(L.uw<10?2:2.5)}"><span>N.º</span>${L.wImg?"<span></span>":""}<span style="text-align:left">Pokémon</span>${L.cs.map(c=>`<span>${esc(c.head).replace(/\n/g,"<br>")}</span>`).join("")}</div>`;
 const rows=it.slice(0,L.rows).map(x=>`<div class="pr" style="grid-template-columns:${gt};height:${q(L.rowH)}"><span style="font-size:${q(2.6)};color:#5a6b7c;padding-left:${q(1)}">${pad(x[1])}</span>${L.wImg?`<img src="${uri(x[0])}" alt="" style="width:${q(11)};height:${q(11)}">`:""}<span style="font-size:${q(3)};font-weight:700">${esc(x[2])}</span>${L.cs.map(c=>c.note?"<span></span>":`<i class="pb" style="width:${q(bs)};height:${q(bs)}"></i>`).join("")}</div>`).join("");
-$("#pc").innerHTML=`<div style="padding:${q(M)}"><div style="font-weight:700;font-size:${q(7)};line-height:1.1;height:${q(L.titleH-(L.sub?6:0))}">${esc($("#title").value||"CHECKLIST POKÉMON GO")}</div>${L.sub?`<div style="font-size:${q(3.6)};color:#5a6b7c;height:${q(6)}">${esc(L.sub)}</div>`:""}<div${hasBg?' style="background:rgba(255,255,255,.72)"':""}>${head}${rows}</div></div>`;
-$("#pcap").textContent=it.length?`Hoja 1 de ${pages} · ${it.length} Pokémon`:"Selecciona Pokémon para ver cómo queda la hoja."}
+$("#pc").innerHTML=`<div style="padding:${q(M)}"><div style="font-weight:700;font-size:${q(7)};line-height:1.1;height:${q(L.titleH-(L.sub?6:0))}">${accs[0]?`<span style="float:right;font-size:${q(4.9)};color:#0b7f8c">${esc(accs[0])}</span>`:""}${esc($("#title").value||"CHECKLIST POKÉMON GO")}</div>${L.sub?`<div style="font-size:${q(3.6)};color:#5a6b7c;height:${q(6)}">${esc(L.sub)}</div>`:""}<div${hasBg?' style="background:rgba(255,255,255,.72)"':""}>${head}${rows}</div></div>`;
+$("#pcap").textContent=it.length?`Hoja 1 de ${pages} · ${it.length} Pokémon`+(accs.length>1?` · ${accs.length} cuentas, ${pages*accs.length} hojas en total`:""):"Selecciona Pokémon para ver cómo queda la hoja."}
 function refresh(){if($("#pv").open)drawPrev()}
 const upd0=upd;upd=function(){upd0();refresh()};
 $("#pv").addEventListener("toggle",refresh);
@@ -188,11 +194,14 @@ doc.setFont("helvetica","bold");
 const wrapH=(c,w,f)=>{doc.setFontSize(f);const o=[];for(const ln of c.head.split("\n")){let cur="";for(const wd of ln.split(" ")){const s=cur?cur+" "+wd:wd;if(cur&&doc.getTextWidth(s)>w){o.push(cur);cur=wd}else cur=s}o.push(cur)}return o};
 let hf=hf0;cs.forEach((c,k)=>{const w=pos[k][1]-.8;let f=hf0;while(f>4.2&&wrapH(c,w,f).some(l=>doc.getTextWidth(l)>w))f-=.2;hf=Math.min(hf,f)});
 const sp=hf*.3528*1.05;
-for(let p=0;p<pages;p++){
-if(p)doc.addPage();
+const accL=accs.length?accs:[""];let first=true;
+for(const acc of accL)for(let p=0;p<pages;p++){
+if(!first)doc.addPage();first=false;
 if(bg){doc.addImage(bg,"JPEG",0,0,W,H,"bg");doc.setGState(new doc.GState({opacity:.72}));doc.setFillColor(255,255,255);doc.rect(M-2,y0-2,W-2*M+4,headH+rows*rowH+4,"F");doc.setGState(new doc.GState({opacity:1}))}
-let fs=20;doc.setFont("helvetica","bold");while(fs>11){doc.setFontSize(fs);if(doc.getTextWidth(title)<=W-2*M)break;fs--}
+doc.setFont("helvetica","bold");doc.setFontSize(14);const aw=acc?Math.min(doc.getTextWidth(acc),90):0;
+let fs=20;while(fs>11){doc.setFontSize(fs);if(doc.getTextWidth(title)<=W-2*M-(aw?aw+6:0))break;fs--}
 doc.setTextColor(16,35,58);doc.text(title,M,M+8);
+if(acc){doc.setFontSize(14);doc.setTextColor(11,127,140);doc.text(acc,W-M,M+8,{align:"right"})}
 if(sub){doc.setFont("helvetica","normal");doc.setFontSize(10);doc.setTextColor(90,107,124);doc.text(sub,M,M+14)}
 doc.setFillColor(16,35,58);doc.rect(M,y0,W-2*M,headH,"F");
 doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(7);doc.text("N.º",M+wNum/2,y0+headH/2+1,{align:"center"});doc.text("Pokémon",M+wNum+wImg+2,y0+headH/2+1);
@@ -207,7 +216,7 @@ const Ln=doc.splitTextToSize(nm,wName-3);doc.text(Ln,M+wNum+wImg+1.5,mid+1.1-(Ln
 doc.setDrawColor(16,35,58);doc.setLineWidth(.4);
 cs.forEach((c,k)=>{const [cx,w]=pos[k];if(c.note){doc.setLineWidth(.2);doc.line(cx+1,top+rowH-2.5,cx+w-1,top+rowH-2.5);doc.setLineWidth(.4)}else doc.rect(cx+w/2-bs/2,mid-bs/2,bs,bs)})});
 doc.setFont("helvetica","normal");doc.setFontSize(7.5);doc.setTextColor(90,107,124);
-doc.text(items.length+" Pokémon",M,H-6);doc.text("Hoja "+(p+1)+" de "+pages,W-M,H-6,{align:"right"})}
+doc.text(items.length+" Pokémon",M,H-6);doc.text((acc?acc+" · ":"")+"Hoja "+(p+1)+" de "+pages,W-M,H-6,{align:"right"})}
 return doc.output("blob")}
 function saveBlob(b,name){const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}
 async function pdf(){
@@ -221,6 +230,10 @@ msg("PDF listo.")
 }catch(e){msg(e&&e.code==="declined"?"Descarga cancelada.":"No se pudo guardar el PDF. Intenta de nuevo.")}}
 $("#pdf").onclick=pdf;
 try{if(window.claude)claude.use("downloads").then(x=>{dl=x}).catch(()=>{})}catch(e){}
+function drawAccs(){$("#accs").innerHTML=accs.map((a,i)=>`<button type="button" class="chip" data-acc="${i}" aria-label="Quitar ${esc(a)}">${esc(a)} ×</button>`).join("");refresh()}
+function addAcc(){const n=$("#newacc").value.trim();if(!n)return;accs.push(n);$("#newacc").value="";drawAccs()}
+$("#addacc").onclick=addAcc;$("#newacc").addEventListener("keydown",e=>{if(e.key==="Enter")addAcc()});
+$("#accs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;accs.splice(+b.dataset.acc,1);drawAccs()});
 drawCols();
 render();
 </script>
